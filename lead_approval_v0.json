@@ -1,0 +1,144 @@
+{
+  "name": "Lead approval v0",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f4702e9e-0f4c-4711-9e78-d661b38994b4",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1dd12329-09d1-49e9-9cbc-63d891998a9d",
+              "name": "conversation",
+              "value": "Customer: Hi, my roof is leaking in two spots after the storm and I think it needs replacing. I live in Chicago. Budget is around $12,000 and I'd like it done within a month. I'm Sarah Mitchell, 614-555-0182, sarah.m@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        144,
+        144
+      ],
+      "id": "8c3ad49a-dd5b-4e85-a68e-f7ffe8be3a17",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mohamadfares.tech/qualify-lead",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "conversation",
+              "value": "={{ $json.conversation }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        288,
+        208
+      ],
+      "id": "b0af3177-510c-458a-bcb8-6634f53e1076",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ec97af81-22c7-44b1-bb4f-c039f268bb66",
+              "leftValue": "={{ $json.qualified }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        512,
+        208
+      ],
+      "id": "b90f56cb-b882-4ccb-a0e2-fb9c11492901",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aeb8fd97-f87f-4b27-bf0a-d7c8f8fb0bb6",
+  "meta": {
+    "instanceId": "a23e65d2a7fede17356de2db859ad7de483753565519a432c5456ac79d5ffdb6"
+  },
+  "nodeGroups": [],
+  "id": "8gKJzozGzKDq1j8C",
+  "tags": []
+}
