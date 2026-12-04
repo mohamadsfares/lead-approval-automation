@@ -1,0 +1,241 @@
+{
+  "name": "Lead intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-lead ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9ef07667-326f-4d08-b086-5477af8c1a94",
+      "name": "Webhook",
+      "webhookId": "eb530d8c-8ec4-471b-bb33-623659e5bf45"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mohamadfares.tech/qualify-lead",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "conversation",
+              "value": "={{ $json.body.conversation }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "765f571e-b364-4e0e-a711-817bd15c3b31",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $json.lead.name }}"
+            },
+            {
+              "fieldId": "phone",
+              "fieldValue": "={{ $json.lead.phone }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $json.lead.email }}"
+            },
+            {
+              "fieldId": "town",
+              "fieldValue": "={{ $json.lead.town }}"
+            },
+            {
+              "fieldId": "budget",
+              "fieldValue": "={{ $json.lead.budget }}"
+            },
+            {
+              "fieldId": "service",
+              "fieldValue": "={{ $json.lead.service }}"
+            },
+            {
+              "fieldId": "urgency",
+              "fieldValue": "={{ $json.lead.urgency }}"
+            },
+            {
+              "fieldId": "summary",
+              "fieldValue": "={{ $json.lead.summary }}"
+            },
+            {
+              "fieldId": "qualified",
+              "fieldValue": "={{ $json.qualified }}"
+            },
+            {
+              "fieldId": "reasons",
+              "fieldValue": "={{ '{' + $json.reasons.map(r => '\"' + r + '\"').join(',') + '}' }}"
+            },
+            {
+              "fieldId": "conversation",
+              "fieldValue": "={{ $('Webhook').item.json.body.conversation }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $json.qualified ? 'pending' : 'not_qualified' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "413155f3-3eec-4dc5-9b8d-53b42a7630db",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PHI92iR88GubEJq8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CPM1QDQ0L",
+          "mode": "id"
+        },
+        "messageType": "block",
+        "blocksUi": "={\"blocks\":[{\"type\":\"header\",\"text\":{\"type\":\"plain_text\",\"text\":\"New qualified lead\"}},{\"type\":\"section\",\"fields\":[{\"type\":\"mrkdwn\",\"text\":\"*Name:*\\n{{ $json.name }}\"},{\"type\":\"mrkdwn\",\"text\":\"*Town:*\\n{{ $json.town }}\"},{\"type\":\"mrkdwn\",\"text\":\"*Budget:*\\n{{ $json.budget }}\"},{\"type\":\"mrkdwn\",\"text\":\"*Urgency:*\\n{{ $json.urgency }}\"}]},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Summary:* {{ $json.summary }}\"}},{\"type\":\"actions\",\"elements\":[{\"type\":\"button\",\"text\":{\"type\":\"plain_text\",\"text\":\"Approve\"},\"style\":\"primary\",\"action_id\":\"approve\",\"value\":\"{{ $json.id }}\"},{\"type\":\"button\",\"text\":{\"type\":\"plain_text\",\"text\":\"Reject\"},\"style\":\"danger\",\"action_id\":\"reject\",\"value\":\"{{ $json.id }}\"}]}]}",
+        "text": "=New qualified lead: {{ $json.name }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f527cac3-6926-47f1-93e7-177d084816fe",
+      "name": "Send a message",
+      "webhookId": "a8d0fdef-0793-4ece-9a82-bb82ecda2a29",
+      "credentials": {
+        "slackApi": {
+          "id": "bVrQkKvpxGAQiBSu",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "28e7341b-546c-4cf2-8cdf-ee68e4ed16f1",
+              "leftValue": "={{ $json.qualified }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "e570216a-f28c-4712-8ad2-d68c58f4cc11",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b94a2910-36d5-4fed-ab32-c0567099d552",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "acb7341309b10e13e04a8d7321358d4fcb76430e5580ba445290fe68a082ae3e"
+  },
+  "nodeGroups": [],
+  "id": "vcFZqAexKzjoIDQG",
+  "tags": []
+}
