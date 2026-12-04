@@ -18,7 +18,7 @@ Webhook, then the project 3 API (`/qualify-lead`), then save the lead in Supabas
 - [x] First workflow: manual trigger, then `/qualify-lead`, then If qualified (both branches tested)
 - [x] `leads` table design
 - [x] Webhook trigger and saving leads to Supabase
-- [ ] Slack approval message with buttons
+- [x] Slack approval message with buttons
 - [ ] Handle the click, update Supabase, reply to the customer
 - [ ] Error handling, tests, security
 - [ ] Diagram and demo video
