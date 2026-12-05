@@ -1,0 +1,328 @@
+{
+  "name": "Lead decision",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slack-action",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        0
+      ],
+      "id": "1a34c795-bc3f-4521-90b7-95db60172b1d",
+      "name": "Slack click",
+      "webhookId": "f3d12bbc-bc82-4483-988b-ed8557fedacb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c156299e-2fa4-4539-bfd4-2e9eed4c5f59",
+              "name": "action",
+              "value": "={{ JSON.parse($json.body.payload).actions[0].action_id }}",
+              "type": "string"
+            },
+            {
+              "id": "9ac0dc89-a50e-434f-b4f3-46365812f633",
+              "name": "lead_id",
+              "value": "={{ JSON.parse($json.body.payload).actions[0].value }}",
+              "type": "string"
+            },
+            {
+              "id": "4ed8166a-8d8d-4e72-897d-4adc67486974",
+              "name": "decided_by",
+              "value": "={{ JSON.parse($json.body.payload).user.username }}",
+              "type": "string"
+            },
+            {
+              "id": "4a33886b-7b2d-4eec-b5ef-427abf5488ea",
+              "name": "message_ts",
+              "value": "={{ JSON.parse($json.body.payload).container.message_ts }}",
+              "type": "string"
+            },
+            {
+              "id": "e893fe02-28b4-420a-8409-40fec5a90170",
+              "name": "channel",
+              "value": "={{ JSON.parse($json.body.payload).container.channel_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8dea7c45-1c01-4abd-850e-c204a57ab184",
+              "name": "new_status",
+              "value": "={{ $json.body.payload.includes('\"action_id\":\"approve\"') ? 'approved' : 'rejected' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        128,
+        0
+      ],
+      "id": "0a5bb5cd-2ee2-4d06-81c5-03aad32362ae",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "=eq",
+              "keyValue": "={{ $json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $('Edit Fields').item.json.new_status }}"
+            },
+            {
+              "fieldId": "decided_by",
+              "fieldValue": "={{ $json.decided_by }}"
+            },
+            {
+              "fieldId": "decided_at",
+              "fieldValue": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        320,
+        0
+      ],
+      "id": "06ec7df7-094f-4739-aa6c-5c5fe26ec9b3",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PHI92iR88GubEJq8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Edit Fields').item.json.channel }}",
+          "mode": "id"
+        },
+        "ts": "={{ $('Edit Fields').item.json.message_ts }}",
+        "messageType": "block",
+        "blocksUi": "={\"blocks\":[{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"{{ $json.status === 'approved' ? ':white_check_mark: *Approved*' : ':x: *Rejected*' }} lead *{{ $json.name }}* ({{ $json.town }}) by {{ $json.decided_by }}\"}}]}",
+        "updateFields": {},
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        512,
+        0
+      ],
+      "id": "73282604-8eac-41cb-84b1-bf60d038615d",
+      "name": "Update a message",
+      "webhookId": "a3b9f70d-d6ec-44db-b8cd-3d8d963e6bda",
+      "credentials": {
+        "slackApi": {
+          "id": "bVrQkKvpxGAQiBSu",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "06d206d5-299e-4970-9451-ded995404d99",
+              "leftValue": "={{ $('Edit Fields').item.json.new_status }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        704,
+        128
+      ],
+      "id": "0feb9ca7-64c7-433c-9d1f-55695a26ec4f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"from\":\"Cedar Ridge Windows <onboarding@resend.dev>\",\"to\":[\"YOUR_TEST_INBOX@example.com\"],\"subject\":\"Your Cedar Ridge request\",\"text\":\"Hi {{ $('Update a row').item.json.name }}, thank you for contacting Cedar Ridge. Our team reviewed your request in {{ $('Update a row').item.json.town }} and would love to help. A sales specialist will call you on {{ $('Update a row').item.json.phone }} within one business day. Cedar Ridge Team\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        112
+      ],
+      "id": "d9060de8-7ed4-4ce2-b652-ac17c879c721",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Uyo11JN65i5wDrws",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Edit Fields').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "reply_sent_at",
+              "fieldValue": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        112
+      ],
+      "id": "b9cdc8de-f4de-45c4-a9fd-6f27bfebf641",
+      "name": "Update a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PHI92iR88GubEJq8",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack click": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Update a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a message": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8e18090d-604d-40c5-992d-2d759ac581dd",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "0IbkbwMdMv5pHjSm",
+  "tags": []
+}
