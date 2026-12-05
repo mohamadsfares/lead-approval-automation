@@ -1,0 +1,451 @@
+{
+  "name": "Lead decision",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slack-action",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -144,
+        0
+      ],
+      "id": "1a34c795-bc3f-4521-90b7-95db60172b1d",
+      "name": "Slack click",
+      "webhookId": "f3d12bbc-bc82-4483-988b-ed8557fedacb"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c156299e-2fa4-4539-bfd4-2e9eed4c5f59",
+              "name": "action",
+              "value": "={{ JSON.parse($json.body.payload).actions[0].action_id }}",
+              "type": "string"
+            },
+            {
+              "id": "9ac0dc89-a50e-434f-b4f3-46365812f633",
+              "name": "lead_id",
+              "value": "={{ JSON.parse($json.body.payload).actions[0].value }}",
+              "type": "string"
+            },
+            {
+              "id": "4ed8166a-8d8d-4e72-897d-4adc67486974",
+              "name": "decided_by",
+              "value": "={{ JSON.parse($json.body.payload).user.username }}",
+              "type": "string"
+            },
+            {
+              "id": "4a33886b-7b2d-4eec-b5ef-427abf5488ea",
+              "name": "message_ts",
+              "value": "={{ JSON.parse($json.body.payload).container.message_ts }}",
+              "type": "string"
+            },
+            {
+              "id": "e893fe02-28b4-420a-8409-40fec5a90170",
+              "name": "channel",
+              "value": "={{ JSON.parse($json.body.payload).container.channel_id }}",
+              "type": "string"
+            },
+            {
+              "id": "8dea7c45-1c01-4abd-850e-c204a57ab184",
+              "name": "new_status",
+              "value": "={{ $json.body.payload.includes('\"action_id\":\"approve\"') ? 'approved' : 'rejected' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        320,
+        0
+      ],
+      "id": "0a5bb5cd-2ee2-4d06-81c5-03aad32362ae",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "=eq",
+              "keyValue": "={{ $('Edit Fields').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $('Edit Fields').item.json.new_status }}"
+            },
+            {
+              "fieldId": "decided_by",
+              "fieldValue": "={{ $('Edit Fields').item.json.decided_by }}"
+            },
+            {
+              "fieldId": "decided_at",
+              "fieldValue": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "06ec7df7-094f-4739-aa6c-5c5fe26ec9b3",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PHI92iR88GubEJq8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Edit Fields').item.json.channel }}",
+          "mode": "id"
+        },
+        "ts": "={{ $('Edit Fields').item.json.message_ts }}",
+        "messageType": "block",
+        "blocksUi": "={\"blocks\":[{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"{{ $json.status === 'approved' ? ':white_check_mark: *Approved*' : ':x: *Rejected*' }} lead *{{ $json.name }}* ({{ $json.town }}) by {{ $json.decided_by }}\"}}]}",
+        "updateFields": {},
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "73282604-8eac-41cb-84b1-bf60d038615d",
+      "name": "Update a message",
+      "webhookId": "a3b9f70d-d6ec-44db-b8cd-3d8d963e6bda",
+      "credentials": {
+        "slackApi": {
+          "id": "bVrQkKvpxGAQiBSu",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "06d206d5-299e-4970-9451-ded995404d99",
+              "leftValue": "={{ $('Edit Fields').item.json.new_status }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        128
+      ],
+      "id": "0feb9ca7-64c7-433c-9d1f-55695a26ec4f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"from\":\"Cedar Ridge Windows <onboarding@resend.dev>\",\"to\":[\"YOUR_TEST_INBOX@example.com\"],\"subject\":\"Your Cedar Ridge request\",\"text\":\"Hi {{ $('Update a row').item.json.name }}, thank you for contacting Cedar Ridge. Our team reviewed your request in {{ $('Update a row').item.json.town }} and would love to help. A sales specialist will call you on {{ $('Update a row').item.json.phone }} within one business day. Cedar Ridge Team\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        112
+      ],
+      "id": "d9060de8-7ed4-4ce2-b652-ac17c879c721",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Uyo11JN65i5wDrws",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Edit Fields').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "reply_sent_at",
+              "fieldValue": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        112
+      ],
+      "id": "b9cdc8de-f4de-45c4-a9fd-6f27bfebf641",
+      "name": "Update a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PHI92iR88GubEJq8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first();\n\nconst ts = item.json.headers['x-slack-request-timestamp'];\nconst sig = item.json.headers['x-slack-signature'];\nconst secret = $env.SLACK_SIGNING_SECRET;\nconst raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n\nif (!ts || !sig || !secret) throw new Error('Missing signature data');\nif (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new Error('Request too old');\n\nconst expected = 'v0=' + crypto.createHmac('sha256', secret).update(`v0:${ts}:${raw}`).digest('hex');\nconst a = Buffer.from(expected);\nconst b = Buffer.from(sig);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('Invalid Slack signature');\n\nreturn [item];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        0
+      ],
+      "id": "2ed33b2f-a504-404c-9ad1-e20eed810f9c",
+      "name": "Verify Slack signature"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $json.lead_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        544,
+        0
+      ],
+      "id": "e1228f61-e4d1-418d-8c76-1d8fb19ced5e",
+      "name": "Get lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PHI92iR88GubEJq8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "99e5d735-7c41-48e1-bb08-0d46fe409d49",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "pending",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "9d4c99f6-5142-437a-94e5-9a7d5db09202",
+              "leftValue": "={{ ['YOUR_SLACK_USER_ID'].includes(JSON.parse($('Slack click').item.json.body.payload).user.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        768,
+        0
+      ],
+      "id": "2cb8c82f-3c00-40d1-88f6-ec86c6c6c3aa",
+      "name": "Still pending?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack click": {
+      "main": [
+        [
+          {
+            "node": "Verify Slack signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Update a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a message": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Slack signature": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get lead": {
+      "main": [
+        [
+          {
+            "node": "Still pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still pending?": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "SVg4FgQXa2cHHn1D",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "84006fe9-c800-40ca-9712-b472f3183799",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "0IbkbwMdMv5pHjSm",
+  "tags": []
+}
