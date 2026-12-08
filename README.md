@@ -34,6 +34,9 @@ Two n8n workflows do the work, and a third one reports errors:
 2. **Lead decision**: receives the Slack click, checks the signature, loads the lead, ignores the click if the lead is no longer pending or the clicker is not on the allow-list, then updates Supabase, updates the Slack card, and (if approved) emails the customer and records `reply_sent_at`.
 3. **Error alert**: set as the Error Workflow of both; posts a warning in `#new-leads` when a node fails.
 
+Design decisions are logged in [DECISIONS.md](DECISIONS.md).
+
+
 ## Security and reliability
 
 - **Slack signature check:** every click is verified (HMAC SHA256 of `v0:timestamp:body` with the signing secret, rejects requests older than 5 minutes). A forged request fails and triggers an alert.
