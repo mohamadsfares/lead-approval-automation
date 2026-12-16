@@ -34,9 +34,6 @@ Two n8n workflows do the work, and a third one reports errors:
 2. **Lead decision**: receives the Slack click, checks the signature, loads the lead, ignores the click if the lead is no longer pending or the clicker is not on the allow-list, then updates Supabase, updates the Slack card, and (if approved) emails the customer and records `reply_sent_at`.
 3. **Error alert**: set as the Error Workflow of both; posts a warning in `#new-leads` when a node fails.
 
-Design decisions are logged in [DECISIONS.md](DECISIONS.md).
-
-
 ## Security and reliability
 
 - **Slack signature check:** every click is verified (HMAC SHA256 of `v0:timestamp:body` with the signing secret, rejects requests older than 5 minutes). A forged request fails and triggers an alert.
@@ -54,7 +51,7 @@ All of these were tested: a real click, a forged request, a second click, and a 
 | `lead_approval_v0.json` | First learning workflow (manual trigger, `/qualify-lead`, If qualified) |
 | `sql/leads_table.sql` | The `leads` table for Supabase |
 | `workflows/lead_intake_v4.json` | Current Lead intake workflow |
-| `workflows/lead_decision_v2.json` | Current Lead decision workflow (signature check, double-click, allow-list, email) |
+| `workflows/lead_decision_v3.json` | Current Lead decision workflow (signature check, double-click, allow-list, email) |
 | `workflows/error_alert_v1.json` | Error alert workflow |
 | `workflows/*_v1`, `_v2`, `_v3` | Earlier versions, kept as history |
 
@@ -62,7 +59,7 @@ To try them: in n8n use the `...` menu, then Import from file. Credentials are n
 
 ## Demo
 
-The live n8n instance ran on my own VPS and is taken offline on 19 Dec 2026, so the links no longer work after that. See the demo video and screenshots instead: _(link here)_
+The live n8n instance ran on my own VPS and is taken offline on 19 Dec 2026, so the links no longer work after that. Watch the demo video instead (about 4 minutes): [Lead Approval Automation with Slack and AI](https://www.loom.com/share/b4f5c547c9de4078a8d7c94a349009a1)
 
 ## Known limits
 
@@ -82,8 +79,9 @@ The live n8n instance ran on my own VPS and is taken offline on 19 Dec 2026, so 
 - [x] Handle the click, update Supabase, reply to the customer
 - [x] Error handling, tests, security
 - [x] Diagram
-- [ ] Demo video
+- [x] Demo video
 
 ## Stack
 
 n8n, FastAPI (project 3), Claude Haiku 5.5, Supabase Postgres, Slack, Resend, Caddy, Ubuntu VPS.
+
