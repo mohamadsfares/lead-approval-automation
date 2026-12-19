@@ -59,7 +59,9 @@ To try them: in n8n use the `...` menu, then Import from file. Credentials are n
 
 ## Demo
 
-The live n8n instance ran on my own VPS and is taken offline on 19 Dec 2026, so the links no longer work after that. Watch the demo video instead (about 4 minutes): [Lead Approval Automation with Slack and AI](https://www.loom.com/share/b4f5c547c9de4078a8d7c94a349009a1)
+Watch the demo video (about 4 minutes): [Lead Approval Automation with Slack and AI](https://www.loom.com/share/b4f5c547c9de4078a8d7c94a349009a1)
+
+The live n8n instance runs on my own VPS until 19 Jan 2027 and is taken offline after that. The video and the workflow files in this repo show the full flow either way.
 
 ## Known limits
 
